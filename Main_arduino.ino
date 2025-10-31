@@ -9,12 +9,12 @@ SoftwareSerial espSerial(rxPin, txPin);
 // --- CẤU HÌNH PHẦN CỨNG ---
 #define MQ2_PIN A0
 #define FLAME_PIN A1
-#define RELAY_FAN 3
-#define RELAY_PUMP 4
+#define RELAY_FAN 4
+#define RELAY_PUMP 3
 #define BUZZER_PIN 5
 
 // --- CÁC BIẾN TOÀN CỤC ---
-int gas_threshold = 185;
+int gas_threshold = 120;
 int flame_threshold = 700;
 
 unsigned long previousLoopMillis = 0;

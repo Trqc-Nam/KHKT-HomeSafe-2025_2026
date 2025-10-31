@@ -1,9 +1,3 @@
-// =================================================================
-// Code nạp mạch ESP32 của sản phẩm KHKT Nhà An Toàn
-// Thành viên: Trương Quốc Nam - 12A1
-// GVHD: Phan Ánh Huy
-// =================================================================
-
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ArduinoJson.h>
@@ -42,7 +36,7 @@ void handleNotFound();
 // =================================================================
 void setup() {
   Serial.begin(115200);
-  SerialArduino.begin(9600, SERIAL_8N1, 16, 17);
+  SerialArduino.begin(9600, SERIAL_8N1, 16, 17); // Khớp với tốc độ của Arduino
 
   Serial.println("\nConfiguring access point...");
   WiFi.softAP(AP_SSID, AP_PASSWORD);
@@ -72,6 +66,10 @@ void loop() {
       String dataFromArduino = SerialArduino.readStringUntil('\n');
       dataFromArduino.trim();
       
+      Serial.print("Data received from Arduino: [");
+      Serial.print(dataFromArduino);
+      Serial.println("]");
+
       if (dataFromArduino.length() > 0) {
         StaticJsonDocument<256> doc;
         if (deserializeJson(doc, dataFromArduino) == DeserializationError::Ok) {
@@ -96,7 +94,7 @@ void handleRoot() {
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HomeSafe TPK Control</title>
 <style>
-    :root{--bg:#121212;--surface:#1e1e1e;--text:#e0e0e0;--primary:#983cfa;--primary-glow:rgba(187,134,252,0.5);--success:#03dac6;--danger:#cf6679;}
+    :root{--bg:#121212;--surface:#1e1e1e;--text:#e0e0e0;--primary:#bb86fc;--primary-glow:rgba(187,134,252,0.5);--success:#03dac6;--danger:#cf6679;}
     body{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif;background-color:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center;}
     .container{width:100%;max-width:700px;}
     header{text-align:center;margin-bottom:30px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.1);}
@@ -115,13 +113,13 @@ void handleRoot() {
     .form-group{margin-bottom:20px;}label{display:block;margin-bottom:8px;color:#aaa;}
     input{width:100%;padding:12px;border:1px solid #333;border-radius:8px;background:#2d2d2d;color:var(--text);font-size:1rem;}
     input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(187,134,252,0.3);}
-    button{width:100%;padding:14px;background:var(--primary);color:#FFFFFF;border:none;border-radius:8px;font-size:1.1rem;font-weight:600;cursor:pointer;transition:background 0.3s;}
-    button:hover{background:#fc2bac;}
+    button{width:100%;padding:14px;background:var(--primary);color:#121212;border:none;border-radius:8px;font-size:1.1rem;font-weight:600;cursor:pointer;transition:background 0.3s;}
+    button:hover{background:#a262f6;}
     @keyframes glow-text{from{text-shadow:0 0 8px var(--danger);}to{text-shadow:0 0 16px var(--danger);}}
 </style>
 </head>
 <body><div class="container">
-<header><h1>HomeSafe TPK Control</h1><p>Hệ thống giám sát nội bộ</p></header>
+<header><h1>FireWatch Guardian</h1><p>Hệ thống giám sát nội bộ</p></header>
 <div class="monitoring-grid">
     <div class="card"><div class="card-header"><span class="card-icon">💨</span><h2 class="card-title">Khí Gas</h2></div><div class="card-value gas-value" id="gasValue">--</div></div>
     <div class="card"><div class="card-header"><span class="card-icon">🔥</span><h2 class="card-title">Lửa</h2></div><div class="card-value flame-value" id="flameValue">--</div></div>
@@ -133,10 +131,7 @@ void handleRoot() {
     <div class="form-group"><label for="flameThreshold">Ngưỡng Lửa ( ≤ )</label><input type="number" id="flameThreshold"></div>
     <button onclick="saveConfig()">Lưu Cấu Hình</button>
 </div>
-<p>Hệ thống điều khiển mạch của sản phầm Nhà An Toàn - KHKT</p>
-<p>Truong Quoc Nam Copyright</p>
 </div>
-
 <script>
 let lastStatus="normal";function updateData(){fetch("/data").then(r=>r.json()).then(d=>{document.getElementById("gasValue").textContent=d.gas;document.getElementById("flameValue").textContent=d.flame;let s=document.getElementById("statusText");s.textContent=d.status.replace("_"," ").toUpperCase();if(d.status.includes("alert")){s.classList.remove("status-value");s.classList.add("alert-value")}else{s.classList.remove("alert-value");s.classList.add("status-value")}if(document.activeElement.id!=="gasThreshold")document.getElementById("gasThreshold").value=d.gas_threshold;if(document.activeElement.id!=="flameThreshold")document.getElementById("flameThreshold").value=d.flame_threshold;if(d.status.includes("alert")&&lastStatus==="normal"){triggerNotification(d)}lastStatus=d.status}).catch(e=>console.error("Error:",e))}
 function triggerNotification(d){if("Notification"in window&&Notification.permission==="granted"){let t=d.status==="fire_alert"?"🔥 CẢNH BÁO CHÁY!":"💨 CẢNH BÁO KHÍ GAS!",o=`Phát hiện bất thường! Khí: ${d.gas}, Lửa: ${d.flame}`;new Notification(t,{body:o,vibrate:[200,100,200]})}}
@@ -162,7 +157,6 @@ void handleSetConfig() {
   if (server.hasArg("gas") && server.hasArg("flame")) {
     gas_threshold = server.arg("gas").toInt();
     flame_threshold = server.arg("flame").toInt();
-    Serial.printf("Web set new thresholds: Gas=%d, Flame=%d\n", gas_threshold, flame_threshold);
     
     StaticJsonDocument<128> txDoc;
     txDoc["gas_threshold"] = gas_threshold;
